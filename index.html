@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>StudyHub Ultra — Pro Frontend (All-in-One, Reliable)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<!-- pdf.js for PDF→Notes -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .chat-wrap { display:flex; flex-direction:column; gap:.45rem; }
+  .bubble { max-width: 72%; padding:.65rem .9rem; border-radius:14px; line-height:1.45; word-wrap:break-word; }
+  .bubble-user { background:#0284c7; color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .bubble-ai { background:#f3f4f6; color:#111827; align-self:flex-start; border-bottom-left-radius:4px; }
+  .card { border-radius: 14px; }
+  .pill { font-size:.75rem; padding:.15rem .5rem; border-radius:9999px; border:1px solid rgba(255,255,255,.35); }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+
+<!-- ===== Landing ===== -->
+<div id="landing" class="min-h-screen grid place-items-center p-8">
+  <div class="max-w-2xl text-center">
+    <h1 class="text-5xl font-bold mb-3 bg-gradient-to-r from-sky-500 to-emerald-500 text-transparent bg-clip-text">StudyHub Ultra</h1>
+    <p class="mb-4 text-slate-600 dark:text-slate-300">All-in-one study companion. Made by <strong>Tyler M</strong>.</p>
+    <div class="flex justify-center gap-4">
+      <button id="goLogin" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 transition text-white rounded-lg shadow">Login</button>
+      <button id="goSignup" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 transition text-white rounded-lg shadow">Sign up</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Auth ===== -->
+<div id="auth" class="hidden min-h-screen grid place-items-center p-6">
+  <div class="w-full max-w-md rounded-2xl border p-6 bg-white dark:bg-slate-800 shadow">
+    <h1 class="text-xl font-bold mb-4 text-center">StudyHub Ultra</h1>
+    <form id="loginForm" class="space-y-3">
+      <input id="loginEmail" type="email" required placeholder="Email" class="w-full px-3 py-2 border rounded"/>
+      <input id="loginPass" type="password" required placeholder="Password" class="w-full px-3 py-2 border rounded"/>
+      <button class="w-full px-3 py-2 bg-sky-600 hover:bg-sky-700 transition text-white rounded">Login</button>
+    </form>
+    <form id="signupForm" class="space-y-3 hidden">
+      <input id="signupEmail" type="email" required placeholder="Email" class="w-full px-3 py-2 border rounded"/>
+      <input id="signupPass" type="password" minlength="6" required placeholder="Password (min 6 chars)" class="w-full px-3 py-2 border rounded"/>
+      <button class="w-full px-3 py-2 bg-emerald-600 hover:bg-emerald-700 transition text-white rounded">Create Account</button>
+    </form>
+    <div class="flex justify-center gap-3 mt-4">
+      <button id="toLogin" class="text-sm underline">Go to Login</button>
+      <button id="toSignup" class="text-sm underline">Go to Sign up</button>
+      <button id="toLanding" class="text-sm underline">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== App ===== -->
+<div id="app" class="hidden min-h-screen flex flex-col">
+  <header class="p-3 bg-gradient-to-r from-sky-600 to-emerald-600 text-white flex justify-between items-center">
+    <div class="font-bold">StudyHub Ultra — <span id="planBadge" class="pill bg-white/10">Free</span></div>
+    <div class="flex items-center gap-2">
+      <button id="settingsBtn" class="px-2 py-1 rounded bg-white/10 border border-white/30">Settings</button>
+      <button id="upgradeBtn" class="px-2 py-1 rounded bg-amber-500">Upgrade</button>
+      <span id="usageBadge" class="pill border-white/30">0/25</span>
+      <span id="userEmail" class="text-xs"></span>
+      <button id="logoutBtn" class="px-2 py-1 rounded border bg-white text-sky-700">Logout</button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 min-h-0">
+    <aside class="w-60 border-r p-3 space-y-2 bg-white dark:bg-slate-800 overflow-y-auto">
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="dashboard">📊 Dashboard</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="chat">💬 Chat</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="flash">🃏 Flashcards</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="quiz">📝 Quiz</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="notes">📒 Notes</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="pdf">📄 PDF→Notes</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="planner">📅 Planner</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="essay">✍️ Essay Reviewer</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="summarizer">🔍 Summarizer</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="paraphraser">♻️ Paraphraser</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="citation">📚 Citations</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="export">⬇️ Export</button>
+      <button class="nav block w-full px-2 py-1 rounded border" data-tab="about">ℹ️ About</button>
+    </aside>
+
+    <main class="flex-1 p-4 space-y-6 overflow-y-auto">
+      <!-- Dashboard -->
+      <section id="tab-dashboard">
+        <h2 class="font-bold text-lg mb-2">Dashboard</h2>
+        <div class="grid md:grid-cols-3 gap-4">
+          <div class="p-4 border rounded-xl bg-white dark:bg-slate-800">
+            <div class="text-sm text-slate-500 mb-1">Plan</div>
+            <div class="text-xl font-bold" id="planTitle">Free</div>
+            <div id="genLeft" class="text-sm text-slate-500 mt-2">Generations left today: 25</div>
+          </div>
+          <div class="p-4 border rounded-xl bg-white dark:bg-slate-800">
+            <div class="text-sm text-slate-500 mb-1">Quick Tips</div>
+            <ul class="list-disc ml-5 text-sm">
+              <li>Save your OpenAI API key in Settings.</li>
+              <li>Use PDF→Notes to summarize PDFs fast.</li>
+              <li>Upgrade for unlimited use.</li>
+            </ul>
+          </div>
+          <div class="p-4 border rounded-xl bg-white dark:bg-slate-800">
+            <div class="text-sm text-slate-500 mb-1">Brand</div>
+            <div>Made by <strong>Tyler M</strong> · © 2025</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat -->
+      <section id="tab-chat" class="hidden">
+        <h2 class="font-bold text-lg mb-2">AI Chat</h2>
+        <div id="chatLog" class="chat-wrap h-72 overflow-y-auto border rounded p-2 bg-white dark:bg-slate-800"></div>
+        <form id="chatForm" class="mt-2 flex gap-2">
+          <input id="chatInput" class="flex-1 border rounded px-2 py-1" placeholder="Ask anything..."/>
+          <button class="px-3 py-1 bg-sky-600 text-white rounded">Send</button>
+        </form>
+      </section>
+
+      <!-- Flashcards -->
+      <section id="tab-flash" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Flashcards</h2>
+        <textarea id="flashSrc" class="w-full h-28 border rounded p-2" placeholder="Paste study notes..."></textarea>
+        <div class="flex gap-2 mt-2">
+          <button id="flashGen" class="px-3 py-1 bg-sky-600 text-white rounded">Generate</button>
+          <button id="flashClear" class="px-3 py-1 border rounded">Clear</button>
+        </div>
+        <div id="flashWrap" class="mt-3 grid md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- Quiz -->
+      <section id="tab-quiz" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Quiz Generator</h2>
+        <textarea id="quizSrc" class="w-full h-28 border rounded p-2" placeholder="Paste material to quiz on..."></textarea>
+        <div class="flex gap-2 mt-2">
+          <input id="quizCount" type="number" min="3" max="20" value="8" class="w-24 border rounded px-2 py-1"/>
+          <button id="quizGen" class="px-3 py-1 bg-sky-600 text-white rounded">Generate Quiz</button>
+        </div>
+        <div id="quizArea" class="mt-3"></div>
+      </section>
+
+      <!-- Notes -->
+      <section id="tab-notes" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Notes</h2>
+        <div class="flex gap-2 mb-2">
+          <input id="notesTitle" class="border rounded px-2 py-1" placeholder="Collection name (e.g., Biology)"/>
+          <button id="saveNotes" class="px-3 py-1 bg-emerald-600 text-white rounded">Save</button>
+          <button id="loadNotes" class="px-3 py-1 border rounded">Load</button>
+          <input id="searchNotes" class="ml-auto border rounded px-2 py-1" placeholder="Search notes"/>
+        </div>
+        <textarea id="notesBody" class="w-full h-40 border rounded p-2" placeholder="Type your notes here..."></textarea>
+        <div id="notesSearchResults" class="mt-2 text-sm text-slate-500"></div>
+      </section>
+
+      <!-- PDF→Notes -->
+      <section id="tab-pdf" class="hidden">
+        <h2 class="font-bold text-lg mb-2">PDF → Notes</h2>
+        <div class="flex flex-wrap gap-2 items-center mb-2">
+          <input id="pdfFile" type="file" accept="application/pdf"/>
+          <button id="pdfExtract" class="px-3 py-1 bg-slate-700 text-white rounded">Extract Text</button>
+          <button id="pdfSummarize" class="px-3 py-1 bg-sky-600 text-white rounded">Summarize</button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <textarea id="pdfText" class="h-64 p-3 border rounded bg-slate-50 dark:bg-slate-800" placeholder="Raw PDF text will appear here"></textarea>
+          <div id="pdfNotes" class="p-3 border rounded bg-white dark:bg-slate-800 min-h-64"></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Works offline via local summarizer if no API key.</p>
+      </section>
+
+      <!-- Planner -->
+      <section id="tab-planner" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Study Planner</h2>
+        <div class="flex gap-2 mb-2">
+          <input id="taskText" class="border rounded px-2 py-1" placeholder="Task (e.g., Read Chapter 3)"/>
+          <input id="taskDue" type="date" class="border rounded px-2 py-1"/>
+          <button id="addTask" class="px-3 py-1 bg-sky-600 text-white rounded">Add</button>
+        </div>
+        <ul id="taskList" class="space-y-2"></ul>
+      </section>
+
+      <!-- Essay Reviewer -->
+      <section id="tab-essay" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Essay Reviewer</h2>
+        <textarea id="essayText" class="w-full h-40 border rounded p-2" placeholder="Paste your essay..."></textarea>
+        <button id="essayBtn" class="mt-2 px-3 py-1 bg-sky-600 text-white rounded">Get Feedback</button>
+        <div id="essayOut" class="mt-3 p-3 border rounded bg-white dark:bg-slate-800"></div>
+      </section>
+
+      <!-- Summarizer -->
+      <section id="tab-summarizer" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Summarizer</h2>
+        <textarea id="sumText" class="w-full h-40 border rounded p-2" placeholder="Paste text to summarize..."></textarea>
+        <div class="flex gap-2 mt-2">
+          <select id="sumSize" class="border rounded px-2 py-1">
+            <option value="short">Short</option>
+            <option value="medium" selected>Medium</option>
+            <option value="long">Long</option>
+          </select>
+          <button id="sumBtn" class="px-3 py-1 bg-sky-600 text-white rounded">Summarize</button>
+        </div>
+        <div id="sumOut" class="mt-3 p-3 border rounded bg-white dark:bg-slate-800"></div>
+      </section>
+
+      <!-- Paraphraser -->
+      <section id="tab-paraphraser" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Paraphraser</h2>
+        <textarea id="paraText" class="w-full h-40 border rounded p-2" placeholder="Paste text to paraphrase..."></textarea>
+        <button id="paraBtn" class="mt-2 px-3 py-1 bg-sky-600 text-white rounded">Paraphrase</button>
+        <div id="paraOut" class="mt-3 p-3 border rounded bg-white dark:bg-slate-800"></div>
+      </section>
+
+      <!-- Citations (local formatter) -->
+      <section id="tab-citation" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Citation Generator (Local)</h2>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <input id="cAuth" class="w-full border rounded px-2 py-1 mb-2" placeholder="Authors (Last, First; Last, First)"/>
+            <input id="cYear" class="w-full border rounded px-2 py-1 mb-2" placeholder="Year"/>
+            <input id="cTitle" class="w-full border rounded px-2 py-1 mb-2" placeholder="Title"/>
+            <input id="cSource" class="w-full border rounded px-2 py-1 mb-2" placeholder="Journal/Publisher"/>
+            <input id="cURL" class="w-full border rounded px-2 py-1 mb-2" placeholder="URL (optional)"/>
+            <button id="cGen" class="px-3 py-1 bg-sky-600 text-white rounded">Generate</button>
+          </div>
+          <div>
+            <div class="text-sm text-slate-500 mb-1">APA</div>
+            <pre id="cAPA" class="p-2 border rounded bg-slate-50 dark:bg-slate-800 whitespace-pre-wrap"></pre>
+            <div class="text-sm text-slate-500 mb-1">MLA</div>
+            <pre id="cMLA" class="p-2 border rounded bg-slate-50 dark:bg-slate-800 whitespace-pre-wrap"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Export -->
+      <section id="tab-export" class="hidden">
+        <h2 class="font-bold text-lg mb-2">Export Center</h2>
+        <div class="flex gap-2">
+          <button id="exportNotes" class="px-3 py-1 border rounded">Export Notes (.txt)</button>
+          <button id="exportNotesMd" class="px-3 py-1 border rounded">Export Notes (.md)</button>
+          <button id="printPage" class="px-3 py-1 border rounded">Print / Save as PDF</button>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section id="tab-about" class="hidden">
+        <h2 class="font-bold text-lg mb-2">About</h2>
+        <p>StudyHub Ultra is your all-in-one study tool. Made by <strong>Tyler M</strong>.</p>
+        <p class="text-sm text-slate-500 mt-2">Version: 2.3 (Frontend-only, with offline fallbacks).</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="text-center p-4 text-slate-500">Made by Tyler M · © 2025 StudyHub Ultra</footer>
+</div>
+
+<!-- Upgrade Modal -->
+<div id="upgradeModal" class="fixed inset-0 hidden items-center justify-center bg-black/60">
+  <div class="bg-white dark:bg-slate-800 p-6 rounded-xl w-[420px]">
+    <h3 class="font-bold mb-2">Upgrade to Pro</h3>
+    <p class="text-sm mb-3">Free: 25 generations/day. Pro: Unlimited + all tools.</p>
+    <a id="buyBtn" href="#" target="_blank" class="block text-center w-full mb-3 px-3 py-2 bg-amber-500 text-white rounded">Buy Pro</a>
+    <div class="text-sm font-semibold mb-1">Already have a key?</div>
+    <input id="licenseKey" placeholder="Enter license key" class="w-full border rounded px-2 py-1 mb-2"/>
+    <button id="redeemBtn" class="w-full px-3 py-2 bg-emerald-600 text-white rounded">Redeem</button>
+    <button id="closeUpgrade" class="mt-3 w-full px-3 py-2 border rounded">Close</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="fixed inset-0 hidden items-center justify-center bg-black/60">
+  <div class="bg-white dark:bg-slate-800 p-6 rounded-xl w-[420px]">
+    <h3 class="font-bold mb-3">Settings</h3>
+    <label class="text-sm">OpenAI API Key</label>
+    <input id="apiKeyInput" class="w-full border rounded px-2 py-1 mb-3" placeholder="sk-..."/>
+    <div class="flex gap-2 items-center">
+      <button id="saveKey" class="px-3 py-2 bg-sky-600 text-white rounded">Save</button>
+      <button id="clearKey" class="px-3 py-2 border rounded">Clear</button>
+      <label class="ml-auto text-sm flex items-center gap-2">
+        <input id="themeToggle" type="checkbox"/> Dark mode
+      </label>
+      <button id="closeSettings" class="px-3 py-2 border rounded">Close</button>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">Your key is stored only in your browser (local).</p>
+  </div>
+</div>
+
+<script>
+/* ========= Utilities ========= */
+const qs = s => document.querySelector(s);
+const qsa = s => Array.from(document.querySelectorAll(s));
+const DAILY_FREE_LIMIT = 25;
+const OPENAI_MODEL = "gpt-4o-mini";
+
+function nowISO(){ return new Date().toISOString().slice(0,10); }
+async function sha256(str){
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function makeProKey(email){
+  const hash = await sha256(email.toLowerCase().trim() + "::SU");
+  return "PRO-" + hash.slice(0,12);
+}
+function getUserRec(email){ return JSON.parse(localStorage.getItem("su.user."+email) || "null"); }
+function setUserRec(email, rec){ localStorage.setItem("su.user."+email, JSON.stringify(rec)); }
+function getSession(){ return localStorage.getItem("su.session") || null; }
+function setSession(email){ localStorage.setItem("su.session", email); }
+function clearSession(){ localStorage.removeItem("su.session"); }
+function getApiKey(email){ return localStorage.getItem("su.key."+email) || ""; }
+function setApiKey(email, key){ localStorage.setItem("su.key."+email, key); }
+function usageGet(email){ return JSON.parse(localStorage.getItem("su.usage."+email) || "null"); }
+function usageSet(email, obj){ localStorage.setItem("su.usage."+email, JSON.stringify(obj)); }
+function ensureUsage(email){ let u = usageGet(email); const t = nowISO(); if(!u || u.date!==t) u={date:t,count:0}; usageSet(email,u); return u; }
+function incUsage(email){ let u=ensureUsage(email); u.count+=1; usageSet(email,u); return u; }
+function canUseAI(email){ const rec=getUserRec(email); const plan=(rec?.plan||"Free").toLowerCase(); const u=ensureUsage(email); if(plan==="pro") return{ok:true,left:"∞"}; const left=Math.max(0,DAILY_FREE_LIMIT-u.count); return{ok:left>0,left}; }
+function updateUsageUI(){
+  const email = getSession(); if(!email) return;
+  const rec = getUserRec(email); const plan = rec?.plan || "Free"; const u = ensureUsage(email);
+  qs("#planBadge").textContent = plan; qs("#planTitle").textContent = plan;
+  qs("#usageBadge").textContent = plan.toLowerCase()==="pro" ? "∞" : `${u.count}/${DAILY_FREE_LIMIT}`;
+  qs("#genLeft").textContent = plan.toLowerCase()==="pro" ? "Generations left today: Unlimited" : `Generations left today: ${Math.max(0, DAILY_FREE_LIMIT - u.count)}`;
+}
+
+/* ========= Simple offline NLP fallbacks ========= */
+function sentenceSplit(txt){
+  return (txt||"").replace(/\s+/g," ").split(/(?<=[\.!\?])\s+/).filter(Boolean);
+}
+function wordFreq(text){
+  const stop = new Set(("a an the and or but if then else when at by for in of on to from up out over under again further once here there all any both each few more most other some such no nor not only own same so than too very can will just don should now").split(/\s+/));
+  const freq = Object.create(null);
+  const words = (text.toLowerCase().match(/[a-z0-9']+/g) || []);
+  for(const w of words){ if(!stop.has(w) && w.length>2){ freq[w]=(freq[w]||0)+1; } }
+  return freq;
+}
+function topNSentences(text, n=5){
+  const sents = sentenceSplit(text);
+  if(sents.length<=n) return sents;
+  const freq = wordFreq(text);
+  const scored = sents.map((s,i)=>({i, s, score:(s.toLowerCase().match(/[a-z0-9']+/g)||[]).reduce((t,w)=>t+(freq[w]||0),0)}));
+  scored.sort((a,b)=>b.score-a.score);
+  const top = scored.slice(0,n).sort((a,b)=>a.i-b.i).map(x=>x.s);
+  return top;
+}
+function chunk(text, size=1200){
+  const out=[]; for(let i=0;i<text.length;i+=size) out.push(text.slice(i,i+size)); return out;
+}
+function offlineSummary(text, size="medium"){
+  const n = size==="short"?4:size==="long"?10:6;
+  const core = topNSentences(text, n);
+  const bullets = core.map(s=>"• "+s);
+  return `<h3>Summary (${size})</h3>\n${bullets.join("<br>")}`;
+}
+function offlineEssayReview(text){
+  const words = (text.match(/\b\w+\b/g)||[]).length;
+  const sents = sentenceSplit(text).length;
+  const readability = Math.max(1, Math.min(12, Math.round(words/150))); // rough proxy
+  const strengths = ["Clear topic focus","Relevant examples","Logical paragraph flow"].slice(0, Math.min(3, Math.ceil(sents/3)));
+  const issues = ["Thesis could be sharper","Evidence needs citations","Conclusion is brief","Some sentences are long"].slice(0, Math.min(4, Math.ceil(sents/4)));
+  const suggestions = [
+    "Open with a precise thesis statement in the first paragraph.",
+    "Use topic sentences to guide each paragraph.",
+    "Cite sources with consistent style (APA/MLA).",
+    "Tighten long sentences; aim for 18–24 words.",
+    "End with a synthesis that answers the 'so what?'"
+  ];
+  const score = Math.min(100, Math.max(60, 75 + (12 - readability)));
+  return `<h3>Essay Feedback</h3>
+  <b>Summary:</b> Your essay addresses its topic with generally clear organization.<br>
+  <b>Strengths:</b><br>${strengths.map(s=>"• "+s).join("<br>")}<br>
+  <b>Areas to Improve:</b><br>${issues.map(s=>"• "+s).join("<br>")}<br>
+  <b>Specific Suggestions:</b><br>${suggestions.map(s=>"• "+s).join("<br>")}<br>
+  <b>Estimated Score:</b> ${score}/100`;
+}
+function offlinePdfNotes(text){
+  const sents = topNSentences(text, 12);
+  const keyTerms = Object.entries(wordFreq(text)).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([w])=>w);
+  return `<h3>Key Concepts</h3>${sents.slice(0,4).map(s=>"• "+s).join("<br>")}
+  <h3>Definitions</h3>${sents.slice(4,6).map(s=>"• "+s).join("<br>")}
+  <h3>Formulas / Facts</h3>${sents.slice(6,8).map(s=>"• "+s).join("<br>")}
+  <h3>Examples</h3>${sents.slice(8,10).map(s=>"• "+s).join("<br>")}
+  <h3>Quick Recap</h3>${sents.slice(10,12).map(s=>"• "+s).join("<br>")}
+  <h3>Study Terms</h3>${keyTerms.map(t=>"• "+t).join("<br>")}`;
+}
+
+/* ========= Navigation ========= */
+function show(viewId){ ["landing","auth","app"].forEach(id => qs("#"+id).classList.add("hidden")); qs("#"+viewId).classList.remove("hidden"); }
+function showTab(tab){ qsa("main section").forEach(el=>el.classList.add("hidden")); qs("#tab-"+tab).classList.remove("hidden"); }
+
+/* ========= Auth ========= */
+async function passwordHash(salt, pass){ return sha256(salt + "|" + pass); }
+function randomSalt(){ const arr = new Uint8Array(16); crypto.getRandomValues(arr); return Array.from(arr).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function signup(email, pass){
+  email = email.toLowerCase().trim();
+  if(getUserRec(email)) throw new Error("Account already exists");
+  const salt = randomSalt();
+  const hash = await passwordHash(salt, pass);
+  const rec = { email, salt, hash, plan: "Free", createdAt: Date.now() };
+  setUserRec(email, rec);
+  usageSet(email, {date: nowISO(), count: 0});
+}
+async function login(email, pass){
+  email = email.toLowerCase().trim();
+  const rec = getUserRec(email);
+  if(!rec) throw new Error("No account for that email");
+  const h = await passwordHash(rec.salt, pass);
+  if(h !== rec.hash) throw new Error("Wrong password");
+}
+
+/* ========= OpenAI helper with robust fallback ========= */
+async function callOpenAI(email, messages, temperature=0.7){
+  const key = getApiKey(email);
+  const planCheck = canUseAI(email);
+  if(!planCheck.ok){ throw new Error("limit"); }
+  if(!key){ throw new Error("no-key"); }
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer "+key },
+    body: JSON.stringify({ model: OPENAI_MODEL, temperature, messages })
+  });
+  if(!res.ok){ throw new Error("api-fail"); }
+  const data = await res.json();
+  incUsage(email); updateUsageUI();
+  return data.choices?.[0]?.message?.content || "";
+}
+
+/* ========= UI Wiring ========= */
+qs("#goLogin").onclick = ()=>{ show("auth"); qs("#signupForm").classList.add("hidden"); qs("#loginForm").classList.remove("hidden"); };
+qs("#goSignup").onclick = ()=>{ show("auth"); qs("#loginForm").classList.add("hidden"); qs("#signupForm").classList.remove("hidden"); };
+qs("#toLogin").onclick = ()=>{ qs("#signupForm").classList.add("hidden"); qs("#loginForm").classList.remove("hidden"); };
+qs("#toSignup").onclick = ()=>{ qs("#loginForm").classList.add("hidden"); qs("#signupForm").classList.remove("hidden"); };
+qs("#toLanding").onclick = ()=>{ show("landing"); };
+
+qs("#signupForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const email = qs("#signupEmail").value.trim();
+  const pass = qs("#signupPass").value;
+  try{ if(pass.length<6){ alert("Password must be at least 6 characters."); return; }
+    await signup(email, pass); setSession(email); initApp(); }catch(err){ alert(err.message||err); }
+});
+qs("#loginForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const email = qs("#loginEmail").value.trim();
+  const pass = qs("#loginPass").value;
+  try{ await login(email, pass); setSession(email); initApp(); }catch(err){ alert(err.message||err); }
+});
+qs("#logoutBtn").onclick = ()=>{ clearSession(); show("landing"); };
+
+function initApp(){
+  const email = getSession(); if(!email){ show("landing"); return; }
+  qs("#userEmail").textContent = email;
+  const rec = getUserRec(email);
+  if(rec?.plan?.toLowerCase()==="pro"){ qs("#planBadge").textContent = "Pro"; }
+  show("app"); showTab("dashboard"); updateUsageUI(); renderTasks();
+}
+qsa(".nav").forEach(btn => btn.addEventListener("click", ()=> showTab(btn.dataset.tab)));
+
+/* ========= Settings ========= */
+qs("#settingsBtn").onclick = ()=>{
+  const email = getSession();
+  qs("#apiKeyInput").value = getApiKey(email) || "";
+  qs("#themeToggle").checked = document.documentElement.classList.contains("dark");
+  qs("#settingsModal").classList.remove("hidden"); qs("#settingsModal").classList.add("flex");
+};
+qs("#closeSettings").onclick = ()=>{ qs("#settingsModal").classList.add("hidden"); qs("#settingsModal").classList.remove("flex"); };
+qs("#saveKey").onclick = ()=>{ const email = getSession(); if(!email) return;
+  const key = qs("#apiKeyInput").value.trim();
+  if(key && !/^sk-/.test(key)){ alert("That doesn't look like an OpenAI API key (sk-...)"); return; }
+  setApiKey(email, key); alert("Saved!");
+};
+qs("#clearKey").onclick = ()=>{ const email = getSession(); if(!email) return; setApiKey(email, ""); qs("#apiKeyInput").value=""; alert("Cleared."); };
+qs("#themeToggle").onchange = (e)=>{ if(e.target.checked) document.documentElement.classList.add("dark"); else document.documentElement.classList.remove("dark"); };
+
+/* ========= Upgrade (stub) ========= */
+qs("#upgradeBtn").onclick = ()=>{ qs("#upgradeModal").classList.remove("hidden"); qs("#upgradeModal").classList.add("flex"); };
+qs("#closeUpgrade").onclick = ()=>{ qs("#upgradeModal").classList.add("hidden"); qs("#upgradeModal").classList.remove("flex"); };
+qs("#redeemBtn").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const key = qs("#licenseKey").value.trim();
+  const good = await makeProKey(email);
+  if(key === good){ const rec = getUserRec(email); rec.plan="Pro"; setUserRec(email, rec); alert("Pro activated!"); updateUsageUI(); qs("#upgradeModal").classList.add("hidden"); qs("#upgradeModal").classList.remove("flex"); }
+  else alert("Invalid license key for this account.");
+};
+
+/* ========= Chat ========= */
+const chatLog = qs("#chatLog");
+qs("#chatForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const email = getSession(); if(!email) return;
+  const text = qs("#chatInput").value.trim(); if(!text) return;
+  const u = document.createElement("div"); u.className="bubble bubble-user"; u.textContent=text; chatLog.appendChild(u);
+  qs("#chatInput").value="";
+  const sys = {role:"system", content:"You are StudyHub Ultra, a helpful study assistant. Be concise, clear, and structured."};
+  try{
+    const reply = await callOpenAI(email, [sys, {role:"user",content:text}]);
+    const a = document.createElement("div"); a.className="bubble bubble-ai"; a.textContent=reply; chatLog.appendChild(a);
+  }catch(err){
+    const a = document.createElement("div"); a.className="bubble bubble-ai"; a.textContent="(Offline reply) "+topNSentences(text,3).join(" "); chatLog.appendChild(a);
+  }
+  chatLog.scrollTop = chatLog.scrollHeight;
+});
+
+/* ========= Flashcards ========= */
+qs("#flashGen").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const src = qs("#flashSrc").value.trim(); if(!src){ alert("Paste notes first"); return; }
+  const prompt = `Create flashcards from the notes. Return JSON array of objects: [{front, back, hint}]. 8-16 cards. Notes:\n` + src;
+  try{
+    let out;
+    try{
+      out = await callOpenAI(email, [{role:"system",content:"Return only JSON."},{role:"user",content:prompt}], 0.4);
+    }catch(e){
+      // offline fallback: split into pairs
+      const sents = sentenceSplit(src); const cards=[];
+      for(let i=0;i<sents.length;i+=2){ cards.push({front:sents[i], back:sents[i+1]||"Explain.", hint:"Key idea"}); if(cards.length>=10) break; }
+      out = JSON.stringify(cards);
+    }
+    let cards = [];
+    try { cards = JSON.parse(out); } catch { cards = JSON.parse(out.replace(/```json|```/g,"")); }
+    const wrap = qs("#flashWrap"); wrap.innerHTML="";
+    cards.forEach((c,i)=>{
+      const el = document.createElement("div");
+      el.className="p-3 border rounded-xl bg-white dark:bg-slate-800";
+      el.innerHTML = `<div class="font-semibold">${c.front||"Card "+(i+1)}</div>
+        <div class="text-sm text-slate-600 mt-1">Hint: ${c.hint||"-"}</div>
+        <button class="mt-2 px-2 py-1 border rounded" data-i="${i}">Reveal</button>
+        <div class="mt-2 hidden" id="back-${i}">${c.back||""}</div>`;
+      wrap.appendChild(el);
+      el.querySelector("button").onclick=()=>{ el.querySelector("#back-"+i).classList.toggle("hidden"); };
+    });
+  }catch(err){ alert(err.message||err); }
+};
+qs("#flashClear").onclick = ()=>{ qs("#flashWrap").innerHTML=""; };
+
+/* ========= Quiz ========= */
+qs("#quizGen").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const src = qs("#quizSrc").value.trim(); if(!src){ alert("Paste material first"); return; }
+  const count = Math.min(20, Math.max(3, parseInt(qs("#quizCount").value||"8")));
+  const prompt = `Create ${count} multiple-choice questions (4 options each) from the material. Return pure JSON with keys:
+  {"questions":[{"q":"...", "options":["A","B","C","D"], "answer": 0-3, "explanation":"..."}]}`+"\nMaterial:\n"+src;
+  const area = qs("#quizArea"); area.innerHTML = "Generating...";
+  try{
+    let out;
+    try{
+      out = await callOpenAI(email, [{role:"system",content:"Return only JSON."},{role:"user",content:prompt}], 0.3);
+    }catch(e){
+      // offline fallback quiz
+      const sents = topNSentences(src, count);
+      const qsArr = sents.map((s,i)=>({q:s, options:["True","False","Not mentioned","Partially true"], answer:0, explanation:"From source sentence."}));
+      out = JSON.stringify({questions:qsArr});
+    }
+    let data = {};
+    try { data = JSON.parse(out); } catch { data = JSON.parse(out.replace(/```json|```/g,"")); }
+    const qsArr = data.questions || [];
+    let score = 0;
+    area.innerHTML = "";
+    qsArr.forEach((item, idx)=>{
+      const card = document.createElement("div");
+      card.className="p-3 mb-3 border rounded-xl bg-white dark:bg-slate-800";
+      const opts = item.options.map((op,i)=>`<label class="block"><input type="radio" name="q${idx}" value="${i}" class="mr-2">${op}</label>`).join("");
+      card.innerHTML = `<div class="font-semibold">${idx+1}. ${item.q}</div>
+        <div class="mt-2">${opts}</div>
+        <button class="mt-2 px-2 py-1 border rounded">Check</button>
+        <div class="mt-2 text-sm hidden"></div>`;
+      const btn = card.querySelector("button");
+      const exp = card.querySelector("div:last-child");
+      btn.onclick = ()=>{
+        const chosen = card.querySelector("input[type=radio]:checked");
+        if(!chosen){ alert("Pick an answer"); return; }
+        const val = parseInt(chosen.value);
+        const correct = item.answer;
+        if(val===correct){ score++; exp.classList.remove("hidden"); exp.textContent = "✅ Correct. " + (item.explanation||""); }
+        else{ exp.classList.remove("hidden"); exp.textContent = `❌ Incorrect. Correct answer: ${item.options[correct]}. ${item.explanation||""}`; }
+        btn.disabled = true;
+      };
+      area.appendChild(card);
+    });
+    const scoreWrap = document.createElement("div");
+    scoreWrap.className="p-3 border rounded-xl bg-slate-50 dark:bg-slate-800";
+    const endBtn = document.createElement("button");
+    endBtn.className="mt-2 px-3 py-1 bg-emerald-600 text-white rounded";
+    endBtn.textContent="Finish & Score";
+    const scoreTxt = document.createElement("div");
+    scoreWrap.appendChild(endBtn); scoreWrap.appendChild(scoreTxt);
+    endBtn.onclick = ()=>{ scoreTxt.textContent = `Score: ${score}/${qsArr.length} (${Math.round(100*score/qsArr.length)}%)`; };
+    area.appendChild(scoreWrap);
+  }catch(err){ area.innerHTML=""; alert(err.message||err); }
+};
+
+/* ========= Notes ========= */
+qs("#saveNotes").onclick = ()=>{
+  const email = getSession(); if(!email) return;
+  const key = "su.notes."+email+"."+ (qs("#notesTitle").value.trim()||"default");
+  localStorage.setItem(key, qs("#notesBody").value);
+  alert("Saved.");
+};
+qs("#loadNotes").onclick = ()=>{
+  const email = getSession(); if(!email) return;
+  const key = "su.notes."+email+"."+ (qs("#notesTitle").value.trim()||"default");
+  qs("#notesBody").value = localStorage.getItem(key) || "";
+};
+qs("#searchNotes").addEventListener("input", ()=>{
+  const q = qs("#searchNotes").value.toLowerCase();
+  const text = qs("#notesBody").value.toLowerCase();
+  if(!q){ qs("#notesSearchResults").textContent=""; return; }
+  const count = (text.match(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), "g"))||[]).length;
+  qs("#notesSearchResults").textContent = count ? `Found ${count} match(es).` : "No matches.";
+});
+
+/* ========= PDF→Notes (robust) ========= */
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+async function extractPdfText(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let text = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    let lastY = null, line=[];
+    for (const it of content.items) {
+      const str = (it.str || "").trim(); if (!str) continue;
+      const y = it.transform ? it.transform[5] : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) { text += line.join(" ") + "\n"; line = []; }
+      line.push(str); lastY = y;
+    }
+    if (line.length) text += line.join(" "); text += "\n\n";
+  }
+  return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+qs("#pdfExtract").onclick = async ()=>{
+  const f = qs("#pdfFile").files[0];
+  if(!f) return alert("Choose a PDF");
+  qs("#pdfText").value = "Extracting…";
+  try{
+    const raw = await extractPdfText(f);
+    if (!raw || raw.length < 50) { qs("#pdfText").value = ""; alert("❌ No extractable text found. PDF might be scanned."); return; }
+    qs("#pdfText").value = raw;
+  }catch(e){ qs("#pdfText").value = "Failed: " + e.message; }
+};
+
+qs("#pdfSummarize").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const raw = (qs("#pdfText").value || "").trim();
+  if(!raw){ alert("No text to summarize. Click Extract Text first."); return; }
+  qs("#pdfNotes").innerHTML = "Summarizing…";
+  const SYS = "You are a senior lecturer creating concise, exam-focused notes. Use clear headings, bullet points, definitions, formulas, and quick recaps.";
+  const prompt = "Summarize the following PDF text into structured study notes with these sections:\n1) Key Concepts\n2) Definitions\n3) Formulas\n4) Procedures\n5) Examples\n6) Pitfalls\n7) Quick Recap\n8) Study Tips\n\nSOURCE:\n"+raw.slice(0,16000);
+  try{
+    let resp;
+    try{
+      resp = await callOpenAI(email, [{role:"system",content:SYS},{role:"user",content:prompt}], 0.2);
+    }catch(e){
+      resp = offlinePdfNotes(raw);
+    }
+    qs("#pdfNotes").innerHTML = resp.replace(/\n/g,"<br>");
+  }catch(err){ qs("#pdfNotes").textContent = ""; alert(err.message||err); }
+};
+
+/* ========= Planner ========= */
+function renderTasks(){
+  const email = getSession(); if(!email) return;
+  const items = JSON.parse(localStorage.getItem("su.tasks."+email)||"[]");
+  const ul = qs("#taskList"); ul.innerHTML = "";
+  const today = new Date().toISOString().slice(0,10);
+  items.forEach((it,idx)=>{
+    const overdue = it.due && it.due < today && !it.done;
+    const dueSoon = it.due && it.due === today && !it.done;
+    const li = document.createElement("li");
+    li.className="p-2 border rounded flex justify-between items-center bg-white dark:bg-slate-800";
+    li.innerHTML = `<div>
+      <span class="font-semibold ${overdue?'text-red-600':''} ${dueSoon?'text-amber-600':''}">${it.text}</span>
+      <span class="text-xs text-slate-500">due ${it.due||"—"}</span></div>
+    <div class="flex gap-2 items-center">
+      <input type="checkbox" ${it.done?"checked":""} class="toggleDone">
+      <button class="px-2 py-1 border rounded delBtn">Delete</button>
+    </div>`;
+    li.querySelector(".toggleDone").onchange = (e)=>{ items[idx].done = e.target.checked; localStorage.setItem("su.tasks."+email, JSON.stringify(items)); };
+    li.querySelector(".delBtn").onclick = ()=>{ items.splice(idx,1); localStorage.setItem("su.tasks."+email, JSON.stringify(items)); renderTasks(); };
+    ul.appendChild(li);
+  });
+}
+qs("#addTask").onclick = ()=>{
+  const email = getSession(); if(!email) return;
+  const text = qs("#taskText").value.trim();
+  const due = qs("#taskDue").value;
+  if(!text) return;
+  const items = JSON.parse(localStorage.getItem("su.tasks."+email)||"[]");
+  items.push({text, due, done:false});
+  localStorage.setItem("su.tasks."+email, JSON.stringify(items));
+  qs("#taskText").value=""; qs("#taskDue").value="";
+  renderTasks();
+};
+
+/* ========= Essay Reviewer (robust) ========= */
+qs("#essayBtn").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const text = qs("#essayText").value.trim(); if(!text){ alert("Paste your essay first."); return; }
+  const prompt = `Provide constructive feedback on this student essay. Include: 1) Summary, 2) Strengths, 3) Areas to improve, 4) Specific revision suggestions, 5) A 1-100 holistic score.\n\nEssay:\n${text}`;
+  qs("#essayOut").textContent = "Reviewing...";
+  try{
+    let out;
+    try{
+      out = await callOpenAI(email, [{role:"system",content:"Be supportive, specific, and actionable."},{role:"user",content:prompt}], 0.5);
+    }catch(e){
+      out = offlineEssayReview(text);
+    }
+    qs("#essayOut").innerHTML = out.replace(/\n/g,"<br>");
+  }catch(err){ qs("#essayOut").textContent=""; alert(err.message||err); }
+};
+
+/* ========= Summarizer (robust) ========= */
+qs("#sumBtn").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const text = qs("#sumText").value.trim(); if(!text){ alert("Paste text first."); return; }
+  const size = qs("#sumSize").value;
+  const prompt = `Summarize this text in a ${size} length with headings and bullet points:\n${text}`;
+  qs("#sumOut").textContent = "Summarizing...";
+  try{
+    let out;
+    try{
+      out = await callOpenAI(email, [{role:"system",content:"Create concise, structured study summaries."},{role:"user",content:prompt}], 0.4);
+    }catch(e){
+      out = offlineSummary(text, size);
+    }
+    qs("#sumOut").innerHTML = out.replace(/\n/g,"<br>");
+  }catch(err){ qs("#sumOut").textContent=""; alert(err.message||err); }
+};
+
+/* ========= Paraphraser ========= */
+qs("#paraBtn").onclick = async ()=>{
+  const email = getSession(); if(!email) return;
+  const text = qs("#paraText").value.trim(); if(!text){ alert("Paste text first."); return; }
+  const prompt = `Paraphrase this in a clear, academic tone without changing meaning:\n${text}`;
+  qs("#paraOut").textContent = "Rewriting...";
+  try{
+    let out;
+    try{
+      out = await callOpenAI(email, [{role:"system",content:"Paraphrase while preserving meaning; avoid plagiarism."},{role:"user",content:prompt}], 0.5);
+    }catch(e){
+      // simple offline paraphrase: shorten sentences and de-duplicate words
+      const sents = sentenceSplit(text).map(s=>s.replace(/\b(very|really|just|basically|actually)\b/gi,"").replace(/\s+/g," ").trim());
+      out = sents.join(" ");
+    }
+    qs("#paraOut").innerHTML = out.replace(/\n/g,"<br>");
+  }catch(err){ qs("#paraOut").textContent=""; alert(err.message||err); }
+};
+
+/* ========= Citations (Local formatter) ========= */
+function formatAPA(authors, year, title, source, url){
+  const a = authors.split(";").map(s=>s.trim()).filter(Boolean).map(n=>{
+    const parts = n.split(",").map(s=>s.trim());
+    const last = parts[0] || ""; const first = parts[1] || "";
+    return first ? `${last}, ${first[0]}.` : last;
+  }).join(", ");
+  return `${a} (${year}). ${title}. ${source}.${url?` ${url}`:""}`;
+}
+function formatMLA(authors, year, title, source, url){
+  const a = authors.split(";").map(s=>s.trim()).filter(Boolean).join(", ");
+  return `${a}. "${title}." ${source}, ${year}.${url?` ${url}`:""}`;
+}
+qs("#cGen").onclick = ()=>{
+  const a=qs("#cAuth").value, y=qs("#cYear").value, t=qs("#cTitle").value, s=qs("#cSource").value, u=qs("#cURL").value;
+  qs("#cAPA").textContent = formatAPA(a,y,t,s,u);
+  qs("#cMLA").textContent = formatMLA(a,y,t,s,u);
+};
+
+/* ========= Export ========= */
+qs("#exportNotes").onclick = ()=>{
+  const txt = qs("#notesBody").value || "";
+  const blob = new Blob([txt], {type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href=url; a.download="notes.txt"; a.click(); URL.revokeObjectURL(url);
+};
+qs("#exportNotesMd").onclick = ()=>{
+  const txt = qs("#notesBody").value || "";
+  const blob = new Blob([txt], {type:"text/markdown"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href=url; a.download="notes.md"; a.click(); URL.revokeObjectURL(url);
+};
+qs("#printPage").onclick = ()=>{ window.print(); };
+
+/* ========= On load ========= */
+window.addEventListener("load", ()=>{
+  const s = getSession();
+  if(s){ initApp(); } else { show("landing"); }
+});
+</script>
+</body>
+</html>
